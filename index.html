@@ -9,11 +9,9 @@
         tailwind.config = { darkMode: 'class' }
     </script>
     <style>
-        /* 隐藏原生横向滚动条 */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scroll-bar-width: none; }
         
-        /* 复刻 NS 青色 Focus Ring 动效 */
         .focused-cartridge {
             border-color: #00e6c3 !important;
             box-shadow: 0 0 25px rgba(0, 230, 195, 0.6) !important;
@@ -100,7 +98,7 @@
 
         <main class="w-full my-auto overflow-hidden relative shrink-0">
             <div id="cartridge-shelf" class="flex flex-row gap-6 md:gap-8 overflow-x-auto pb-8 pt-4 px-2 scroll-smooth snap-x snap-mandatory no-scrollbar">
-                </div>
+            </div>
         </main>
 
         <footer class="w-full border-t border-zinc-300 dark:border-zinc-800 pt-4 flex flex-col sm:flex-row justify-between items-center text-xs font-bold text-zinc-500 dark:text-zinc-400 gap-4 shrink-0">
@@ -120,31 +118,28 @@
     <div id="add-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
         <div class="bg-[#ebf0f2] dark:bg-[#1f1f23] border-4 border-zinc-900 dark:border-zinc-700 w-full max-w-md rounded-md p-6 shadow-2xl">
             <h3 class="text-lg font-black tracking-wider mb-4 text-[#e60012] flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-[#e60012]">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
-                </svg>
                 插入新实体游戏卡带
             </h3>
             <div class="space-y-4 text-xs">
                 <div>
-                    <label class="block font-bold mb-1">游戏 / 站点名称 *</label>
+                    <label class="block font-bold mb-1">游戏名称 *</label>
                     <input id="in-title" type="text" placeholder="例如：官方主站" class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-bold">
                 </div>
                 <div>
-                    <label class="block font-bold mb-1">封面徽标缩写 (3-4位大写英文) *</label>
+                    <label class="block font-bold mb-1">徽标缩写 *</label>
                     <input id="in-tag" type="text" placeholder="例如：MAIN" class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-mono font-bold">
                 </div>
                 <div>
-                    <label class="block font-bold mb-1">URL 目标链接 *</label>
+                    <label class="block font-bold mb-1">URL 链接 *</label>
                     <input id="in-url" type="url" placeholder="https://" class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-mono">
                 </div>
                 <div>
                     <label class="block font-bold mb-1">封面地址 *</label>
-                    <input id="in-cover" type="url" placeholder="https://cdn2.steamgriddb.com/thumb/xxxx.webm" class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-mono">
+                    <input id="in-cover" type="url" placeholder="https://..." class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-mono">
                 </div>
                 <div>
-                    <label class="block font-bold mb-1">游戏简述 / 副标题简介</label>
-                    <input id="in-desc" type="text" placeholder="给卡带加一段主页展示简介..." class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-bold">
+                    <label class="block font-bold mb-1">简介</label>
+                    <input id="in-desc" type="text" placeholder="一段简介..." class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-bold">
                 </div>
             </div>
             <div class="flex justify-end gap-3 mt-6">
@@ -219,8 +214,8 @@
                 if (assignedCover) {
                     const isVideo = assignedCover.endsWith('.webm') || assignedCover.endsWith('.mp4');
                     mediaRenderHtml = isVideo 
-                        ? `<video class="absolute inset-0 w-full h-full object-contain bg-zinc-950/90 z-0 transition-transform duration-300 group-hover:scale-102" src="${assignedCover}" autoplay loop muted playsinline></video>`
-                        : `<div class="absolute inset-0 bg-contain bg-no-repeat bg-center bg-zinc-950/90 z-0 transition-transform duration-300 group-hover:scale-102" style="background-image: url('${assignedCover}');"></div>`;
+                        ? `<video class="absolute inset-0 w-full h-full object-cover bg-zinc-950/90 z-0 transition-transform duration-300 group-hover:scale-102" src="${assignedCover}" autoplay loop muted playsinline></video>`
+                        : `<div class="absolute inset-0 bg-cover bg-no-repeat bg-center bg-zinc-950/90 z-0 transition-transform duration-300 group-hover:scale-102" style="background-image: url('${assignedCover}');"></div>`;
                 } else {
                     mediaRenderHtml = `<div class="absolute inset-0 bg-gradient-to-br from-zinc-700 to-zinc-900 z-0"></div>`;
                 }
@@ -294,11 +289,9 @@
         function launchActive() {
             const target = sites[activeIndex];
             if (!target) return;
-            
             const stats = JSON.parse(localStorage.getItem('ns_os_playstats') || '{}');
             stats[target.id] = (stats[target.id] || 0) + 1;
             localStorage.setItem('ns_os_playstats', JSON.stringify(stats));
-            
             focusIndex(activeIndex);
             window.open(target.url, '_blank');
         }
@@ -319,37 +312,25 @@
             const desc = document.getElementById('in-desc').value.trim();
             
             if (!title || !tag || !url || !customCover) {
-                alert('所有带 * 的关键基础信息（包括封面地址）均属于必填字段！');
+                alert('所有带 * 的关键基础信息均属于必填字段！');
                 return;
             }
             
             const newId = 'custom_' + Date.now();
             const newCart = { id: newId, title: title, tag: tag.substring(0, 5), url: url, desc: desc };
-            
             sites.push(newCart);
             localStorage.setItem('ns_os_cartridges_live', JSON.stringify(sites));
             closeAddModal();
-            
             coverMappings[newId] = customCover;
             localStorage.setItem('ns_os_live_mappings', JSON.stringify(coverMappings));
-            
-            document.getElementById('in-title').value = '';
-            document.getElementById('in-tag').value = '';
-            document.getElementById('in-url').value = '';
-            document.getElementById('in-cover').value = '';
-            document.getElementById('in-desc').value = '';
-
-            activeIndex = sites.length - 1;
             renderShelf();
         }
 
         function deleteCartridge(id) {
             sites = sites.filter(s => s.id !== id);
             localStorage.setItem('ns_os_cartridges_live', JSON.stringify(sites));
-            if (coverMappings[id]) {
-                delete coverMappings[id];
-                localStorage.setItem('ns_os_live_mappings', JSON.stringify(coverMappings));
-            }
+            delete coverMappings[id];
+            localStorage.setItem('ns_os_live_mappings', JSON.stringify(coverMappings));
             if (activeIndex >= sites.length) activeIndex = sites.length - 1;
             if (activeIndex < 0) activeIndex = 0;
             renderShelf();
@@ -364,24 +345,20 @@
                 document.documentElement.classList.add('dark');
                 localStorage.setItem('ns_os_theme', 'dark');
             }
-            if (globalBatteryRef) globalBatteryRef();
         }
 
         function resetSystem() {
             if (confirm('是否确定执行重置出厂初始化？本地缓存将被悉数清理。')) {
                 localStorage.clear();
                 coverMappings = {};
-                initSystemData();
-                activeIndex = 0;
-                renderShelf();
+                location.reload();
             }
         }
 
         function showSysInfo() {
-            alert(`GBTGAME Hub Engine\n-----------------------\n卡带完全比例展示驱动更新就绪。\n纯 CSS 硬件联动电源总线样式修复完成。`);
+            alert(`GBTGAME Hub Engine\n-----------------------\n卡带展示比例优化版已部署。`);
         }
 
-        // ================= 8. 实时时钟同步 =================
         function syncClock() {
             const now = new Date();
             document.getElementById('ns-clock').innerText = 
@@ -390,8 +367,28 @@
         setInterval(syncClock, 1000);
         syncClock();
 
-        // ================= 9. 【完美锁死】纯 CSS 电源总线总驱动 =================
-        let globalBatteryRef = null;
+        // 修复版电池接口函数
+        function syncHardwareBattery() {
+            if (navigator.getBattery && typeof navigator.getBattery === 'function') {
+                navigator.getBattery().then(battery => {
+                    function update() {
+                        const levelPct = Math.round(battery.level * 100);
+                        updateBatteryCss(levelPct, battery.charging);
+                    }
+                    update();
+                    // 这里增加安全检测
+                    if (battery && typeof battery.addEventListener === 'function') {
+                        battery.addEventListener('levelchange', update);
+                        battery.addEventListener('chargingchange', update);
+                    }
+                }).catch(err => {
+                    console.warn("电量 API 访问受限:", err);
+                    updateBatteryCss(100, false);
+                });
+            } else {
+                updateBatteryCss(100, false);
+            }
+        }
 
         function updateBatteryCss(levelPct, isCharging) {
             const levelEl = document.getElementById('battery-level');
@@ -402,26 +399,16 @@
             const boltEl = document.getElementById('ns-battery-bolt');
 
             if (!levelEl || !fillEl) return;
-
             levelEl.innerText = levelPct + '%';
             fillEl.style.width = levelPct + '%';
 
             if (isCharging) {
-                // 充电：高亮翠绿脉冲，同时使闪电浮现
                 wrapperEl.className = "relative flex items-center h-4 animate-pulse text-emerald-500";
                 bodyEl.className = "w-7 h-3.5 border-2 rounded-xs p-[1px] flex items-center justify-start bg-transparent border-emerald-500 box-border";
                 fillEl.className = "h-full rounded-3xs bg-emerald-500 transition-all duration-300";
                 tipEl.className = "w-[2px] h-1.5 rounded-r-xs ml-[1px] bg-emerald-500";
                 boltEl.className = "absolute left-2 top-[1px] text-[9px] font-black block text-emerald-600 dark:text-emerald-400";
-            } else if (levelPct <= 20) {
-                // 低电量：危机红紧急闪烁
-                wrapperEl.className = "relative flex items-center h-4 animate-pulse text-[#e60012]";
-                bodyEl.className = "w-7 h-3.5 border-2 rounded-xs p-[1px] flex items-center justify-start bg-transparent border-[#e60012] box-border";
-                fillEl.className = "h-full rounded-3xs bg-[#e60012] transition-all duration-300";
-                tipEl.className = "w-[2px] h-1.5 rounded-r-xs ml-[1px] bg-[#e60012]";
-                boltEl.className = "absolute left-2 top-[1px] text-[9px] font-black hidden";
             } else {
-                // 正常：自适应系统原生明暗色调
                 wrapperEl.className = "relative flex items-center h-4 text-zinc-700 dark:text-zinc-300";
                 bodyEl.className = "w-7 h-3.5 border-2 rounded-xs p-[1px] flex items-center justify-start bg-transparent border-zinc-700 dark:border-zinc-300 box-border";
                 fillEl.className = "h-full rounded-3xs bg-zinc-700 dark:bg-zinc-300 transition-all duration-300";
@@ -430,22 +417,6 @@
             }
         }
 
-        function syncHardwareBattery() {
-            if (navigator.getBattery) {
-                navigator.getBattery().then(battery => {
-                    function update() {
-                        const levelPct = Math.round(battery.level * 100);
-                        updateBatteryCss(levelPct, battery.charging);
-                    }
-                    globalBatteryRef = update;
-                    update();
-                    battery.addEventListener('levelchange', update);
-                    battery.addEventListener('chargingchange', update);
-                });
-            } else {
-                updateBatteryCss(100, false);
-            }
-        }
         syncHardwareBattery();
 
         function runAllPings() {
@@ -454,18 +425,12 @@
             sites.forEach(site => {
                 const badge = document.getElementById(`ping-${site.id}`);
                 if (!badge) return;
-                
                 const startTime = Date.now();
                 const controller = new AbortController();
                 const timeout = setTimeout(() => controller.abort(), 2000);
-
                 fetch(site.url, { method: 'GET', mode: 'no-cors', cache: 'no-store', signal: controller.signal })
                 .then(() => { clearTimeout(timeout); success(); })
-                .catch((err) => {
-                    clearTimeout(timeout);
-                    if (err.name !== 'AbortError') success();
-                    else failed();
-                });
+                .catch((err) => { clearTimeout(timeout); if (err.name !== 'AbortError') success(); else failed(); });
 
                 function success() {
                     const diff = Date.now() - startTime;
@@ -473,7 +438,6 @@
                     badge.className = "text-[9px] font-mono font-bold bg-emerald-500 text-white px-1 py-0.5 rounded-3xs shadow-xs";
                     updateSummary();
                 }
-
                 function failed() {
                     deadCount++;
                     badge.innerText = "OFFLINE";
@@ -489,32 +453,13 @@
             else el.innerText = `CLUSTER ONLINE: ${sites.length - deadCount}/${sites.length}`;
         }
 
-        // ================= 10. 全局物理按键绑定 =================
         window.addEventListener('keydown', (e) => {
-            if (document.activeElement.tagName === 'INPUT') {
-                if (e.key === 'Escape') closeAddModal();
-                return;
-            }
-            if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                focusIndex((activeIndex + 1) % sites.length);
-            }
-            if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                focusIndex((activeIndex - 1 + sites.length) % sites.length);
-            }
-            if (e.key.toLowerCase() === 'a' || e.key === 'Enter') {
-                e.preventDefault();
-                launchActive();
-            }
-            if (e.key.toLowerCase() === 'x') {
-                e.preventDefault();
-                toggleTheme();
-            }
-            if (e.key.toLowerCase() === 'y') {
-                e.preventDefault();
-                runAllPings(); 
-            }
+            if (document.activeElement.tagName === 'INPUT') { if (e.key === 'Escape') closeAddModal(); return; }
+            if (e.key === 'ArrowRight') { e.preventDefault(); focusIndex((activeIndex + 1) % sites.length); }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); focusIndex((activeIndex - 1 + sites.length) % sites.length); }
+            if (e.key.toLowerCase() === 'a' || e.key === 'Enter') { e.preventDefault(); launchActive(); }
+            if (e.key.toLowerCase() === 'x') { e.preventDefault(); toggleTheme(); }
+            if (e.key.toLowerCase() === 'y') { e.preventDefault(); runAllPings(); }
         });
 
         initSystemData();

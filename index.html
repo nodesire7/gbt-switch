@@ -471,5 +471,13 @@
         initSystemData();
         if (localStorage.getItem('ns_os_theme') === 'dark') document.documentElement.classList.add('dark');
     </script>
+
+    <!-- Vercel Web Analytics -->
+    <script>
+        window.va = window.va || function () { 
+            (window.vaq = window.vaq || []).push(arguments); 
+        };
+    </script>
+    <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

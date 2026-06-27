@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nintendo Switch // GBTGAME OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+    </script>
+    <style>
+        /* 隐藏原生横向滚动条 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scroll-bar-width: none; }
+        
+        /* 复刻 NS 青色 Focus Ring 动效 */
+        .focused-cartridge {
+            border-color: #00e6c3 !important;
+            box-shadow: 0 0 25px rgba(0, 230, 195, 0.6) !important;
+            transform: scale(1.04);
+            z-index: 30;
+        }
+        .ns-btn:active { transform: scale(0.92); }
+    </style>
+</head>
+<body class="bg-[#ebf0f2] text-[#2c2c2c] dark:bg-[#161619] dark:text-[#ebf0f2] transition-colors duration-200 min-h-screen flex font-sans select-none overflow-hidden">
+
+    <aside class="w-16 md:w-20 bg-[#e60012] flex flex-col justify-between items-center py-6 shrink-0 border-r border-black/10 z-40">
+        <div class="flex flex-col gap-5 items-center">
+            <div onclick="showSysInfo()" class="ns-btn w-10 h-10 rounded-full border-2 border-white bg-zinc-900 flex items-center justify-center text-white font-black text-sm shadow-md cursor-pointer transition-transform" title="系统信息">
+                G
+            </div>
+            <button onclick="openAddModal()" class="ns-btn w-9 h-9 rounded-full border border-white/50 bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-all" title="插入新游戏卡带">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="flex flex-col gap-5 text-white/90 items-center">
+            <button onclick="toggleTheme()" class="ns-btn w-10 h-10 rounded-full hover:bg-black/10 flex items-center justify-center transition-colors" title="切换系统明暗主题">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 block dark:hidden">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m0 13.5V21M4.22 4.22l1.59 1.59m12.38 12.38l1.59 1.59M3 12h2.25m13.5 0H21M4.22 17.78l1.59-1.59m12.38-12.38l1.59-1.59M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z" />
+                </svg>
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 hidden dark:block">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+                </svg>
+            </button>
+            <button onclick="resetSystem()" class="ns-btn w-10 h-10 rounded-full hover:bg-black/10 flex items-center justify-center transition-colors" title="恢复官方默认">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1 0 12.728 0M12 3v9" />
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col justify-between p-6 md:p-10 relative min-w-0">
+
+        <header class="w-full flex justify-between items-center font-bold text-sm tracking-wide shrink-0">
+            <div class="flex items-center gap-2 text-xs text-zinc-400 dark:text-zinc-500 font-mono">
+                <span>OS VERSION: 5.8.0-CONTAIN_PIXEL</span>
+            </div>
+            
+            <div class="flex items-center gap-4 font-semibold text-zinc-700 dark:text-zinc-300">
+                <span id="ns-clock" class="font-mono">--:--</span>
+                <div class="flex items-end gap-0.5 h-3 opacity-80">
+                    <span class="w-0.5 h-1 bg-current"></span>
+                    <span class="w-0.5 h-1.5 bg-current"></span>
+                    <span class="w-0.5 h-2 bg-current"></span>
+                    <span class="w-0.5 h-3 bg-current"></span>
+                </div>
+                
+                <div class="flex items-center gap-1.5 text-xs select-none">
+                    <span id="battery-level" class="font-mono text-[11px]">---%</span>
+                    <div id="ns-battery-wrapper" class="relative flex items-center h-4">
+                        <div id="ns-battery-body" class="w-7 h-3.5 border-2 rounded-xs p-[1px] flex items-center justify-start bg-transparent box-border">
+                            <div id="ns-battery-fill" class="h-full rounded-3xs transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                        <div id="ns-battery-tip" class="w-[2px] h-1.5 rounded-r-xs ml-[1px] bg-zinc-700 dark:bg-zinc-300"></div>
+                        <div id="ns-battery-bolt" class="absolute left-1.5 top-[1px] text-[9px] font-black hidden select-none">⚡</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="my-6 max-w-4xl min-h-[95px] flex flex-col justify-center shrink-0">
+            <div class="flex items-center gap-3">
+                <div class="w-1.5 h-6 bg-[#e60012]"></div>
+                <h2 id="active-title" class="text-2xl md:text-3xl font-black tracking-wider text-slate-900 dark:text-white transition-all">
+                    加载中...
+                </h2>
+            </div>
+            <p id="active-desc" class="text-xs md:text-sm text-zinc-400 dark:text-zinc-500 mt-2 font-medium min-h-[16px] leading-relaxed">
+                ---
+            </p>
+            <div id="active-stats" class="text-[11px] font-bold uppercase mt-2.5 font-mono flex items-center gap-1.5">
+                LOADING STATS
+            </div>
+        </div>
+
+        <main class="w-full my-auto overflow-hidden relative shrink-0">
+            <div id="cartridge-shelf" class="flex flex-row gap-6 md:gap-8 overflow-x-auto pb-8 pt-4 px-2 scroll-smooth snap-x snap-mandatory no-scrollbar">
+                </div>
+        </main>
+
+        <footer class="w-full border-t border-zinc-300 dark:border-zinc-800 pt-4 flex flex-col sm:flex-row justify-between items-center text-xs font-bold text-zinc-500 dark:text-zinc-400 gap-4 shrink-0">
+            <div class="flex items-center gap-6">
+                <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center text-[10px] font-mono font-bold">←→</span> <span>选择卡带</span></div>
+                <button onclick="launchActive()" class="flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-white"><span class="w-4 h-4 rounded-full bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center text-[10px] font-mono font-bold">A</span> <span>运行游戏</span></button>
+                <button onclick="toggleTheme()" class="flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-white"><span class="w-4 h-4 rounded-full bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center text-[10px] font-mono font-bold">X</span> <span>切换主题</span></button>
+                <button onclick="runAllPings()" class="flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-white"><span class="w-4 h-4 rounded-full bg-zinc-800 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center text-[10px] font-mono font-bold">Y</span> <span>刷新测速</span></button>
+            </div>
+            
+            <div id="ns-summary" class="font-mono text-[11px] bg-zinc-800 text-white dark:bg-zinc-900 px-2 py-0.5 rounded-sm">
+                CLUSTER ONLINE: --
+            </div>
+        </footer>
+    </div>
+
+    <div id="add-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+        <div class="bg-[#ebf0f2] dark:bg-[#1f1f23] border-4 border-zinc-900 dark:border-zinc-700 w-full max-w-md rounded-md p-6 shadow-2xl">
+            <h3 class="text-lg font-black tracking-wider mb-4 text-[#e60012] flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-[#e60012]">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                </svg>
+                插入新实体游戏卡带
+            </h3>
+            <div class="space-y-4 text-xs">
+                <div>
+                    <label class="block font-bold mb-1">游戏 / 站点名称 *</label>
+                    <input id="in-title" type="text" placeholder="例如：官方主站" class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-bold">
+                </div>
+                <div>
+                    <label class="block font-bold mb-1">封面徽标缩写 (3-4位大写英文) *</label>
+                    <input id="in-tag" type="text" placeholder="例如：MAIN" class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-mono font-bold">
+                </div>
+                <div>
+                    <label class="block font-bold mb-1">URL 目标链接 *</label>
+                    <input id="in-url" type="url" placeholder="https://" class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-mono">
+                </div>
+                <div>
+                    <label class="block font-bold mb-1">封面地址 *</label>
+                    <input id="in-cover" type="url" placeholder="https://cdn2.steamgriddb.com/thumb/xxxx.webm" class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-mono">
+                </div>
+                <div>
+                    <label class="block font-bold mb-1">游戏简述 / 副标题简介</label>
+                    <input id="in-desc" type="text" placeholder="给卡带加一段主页展示简介..." class="w-full p-2.5 bg-white dark:bg-zinc-800 border-2 border-zinc-300 dark:border-zinc-700 rounded-xs outline-none focus:border-[#e60012] font-bold">
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 mt-6">
+                <button onclick="closeAddModal()" class="px-4 py-2 bg-zinc-400 text-white font-bold rounded-xs text-xs ns-btn">取消</button>
+                <button onclick="saveCustomCartridge()" class="px-4 py-2 bg-[#e60012] text-white font-bold rounded-xs text-xs ns-btn">确认插入</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DEFAULT_SITES = [
+            { id: 'pan', title: 'GBTGAME 官方网盘', tag: 'PAN', url: 'https://pan.gbtgame.me', desc: '提供高速、多线程并发的底层游戏资源分发与云端存储下载服务。' },
+            { id: 'bbs', title: 'GBTGAME 官方论坛', tag: 'BBS', url: 'https://bbs.gbtgame.me', desc: '核心玩家技术交流社区。集聚重度玩家，开展游戏评测、补丁定制等技术交互探讨。' },
+            { id: 'info', title: 'GBTGAME 白嫖速报', tag: 'FREE', url: 'https://gameinfo.gbtgame.me', desc: '全网正版福利自动化追踪模块。实时汇聚并通报 Steam、Epic 等 platform 限免信息。' },
+            { id: 'shop', title: '阿飞的流量卡小店', tag: 'SHOP', url: 'https://h5.lot-ml.com/ProductEn/Index/75cfff05d3ddac20', desc: '精选高性价比、正规运营商大流量号卡大厅。官方低资费渠道保障，联机必备。' }
+        ];
+
+        const REQUIRED_DEFAULT_COVERS = {
+            'pan': 'https://cdn2.steamgriddb.com/thumb/168d7c77eaa722076012770204a14c0d.webm',
+            'bbs': 'https://cdn2.steamgriddb.com/thumb/d987910809b497fce04ec48bb38779a9.webm',
+            'info': 'https://cdn2.steamgriddb.com/thumb/6eb753aab3daca51e861f7fdd3045e71.webm',
+            'shop': 'https://cdn2.steamgriddb.com/thumb/81d7c3d7086dd2365d06792a2f732ba6.webm'
+        };
+
+        let sites = [];
+        let activeIndex = 0;
+        let deadCount = 0;
+        let coverMappings = {}; 
+
+        const SVG_ICONS = {
+            delete: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-3 h-3 inline mr-0.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>`,
+            chart: `<svg class="w-4 h-4 text-[#e60012] dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v5.25c0 .621-.504 1.125-1.125 1.125h-2.25A1.125 1.125 0 0 1 3 18.375v-5.25zM9.75 8.625c0-.621.504-1.125 1.125-1.125h-2.25c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125v-9.75zM16.5 4.125c0-.621.504-1.125 1.125-1.125h-2.25C20.496 3 21 3.504 21 4.125v14.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125z"></path></svg>`,
+            star: `<svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499c.172-.36.68-.36.852 0l1.847 3.822 4.21 .464c.398.044.557.534.26.815l-3.047 2.97 1.142 4.163c.108.397-.317.705-.667.493L12 14.166l-3.737 2.06c-.35.21-.775-.098-.667-.493l1.142-4.163-3.047-2.97c-.296-.281-.04-.77-.26-.815l4.21-.464 1.847-3.822z"></path></svg>`
+        };
+
+        function initSystemData() {
+            const localData = localStorage.getItem('ns_os_cartridges_live');
+            if (localData) {
+                sites = JSON.parse(localData);
+            } else {
+                sites = [...DEFAULT_SITES];
+                localStorage.setItem('ns_os_cartridges_live', JSON.stringify(sites));
+            }
+            
+            const localCovers = localStorage.getItem('ns_os_live_mappings');
+            if (localCovers) {
+                coverMappings = JSON.parse(localCovers);
+            } else {
+                coverMappings = { ...REQUIRED_DEFAULT_COVERS };
+                localStorage.setItem('ns_os_live_mappings', JSON.stringify(coverMappings));
+            }
+
+            Object.keys(REQUIRED_DEFAULT_COVERS).forEach(key => {
+                coverMappings[key] = REQUIRED_DEFAULT_COVERS[key];
+            });
+
+            if (!localStorage.getItem('ns_os_playstats')) {
+                localStorage.setItem('ns_os_playstats', JSON.stringify({}));
+            }
+            renderShelf();
+        }
+
+        function renderShelf() {
+            const shelf = document.getElementById('cartridge-shelf');
+            shelf.innerHTML = '';
+            
+            sites.forEach((site, index) => {
+                const isCustom = !DEFAULT_SITES.some(d => d.id === site.id);
+                const assignedCover = coverMappings[site.id] || '';
+                
+                let mediaRenderHtml = '';
+                if (assignedCover) {
+                    const isVideo = assignedCover.endsWith('.webm') || assignedCover.endsWith('.mp4');
+                    mediaRenderHtml = isVideo 
+                        ? `<video class="absolute inset-0 w-full h-full object-contain bg-zinc-950/90 z-0 transition-transform duration-300 group-hover:scale-102" src="${assignedCover}" autoplay loop muted playsinline></video>`
+                        : `<div class="absolute inset-0 bg-contain bg-no-repeat bg-center bg-zinc-950/90 z-0 transition-transform duration-300 group-hover:scale-102" style="background-image: url('${assignedCover}');"></div>`;
+                } else {
+                    mediaRenderHtml = `<div class="absolute inset-0 bg-gradient-to-br from-zinc-700 to-zinc-900 z-0"></div>`;
+                }
+
+                const cardHtml = `
+                    <div id="cart-${index}" onclick="handleCartClick(${index})" onmouseenter="focusIndex(${index})" 
+                         class="ns-cartridge group relative w-48 md:w-56 shrink-0 aspect-[2/3] bg-zinc-950 rounded-md border-[4px] border-white dark:border-zinc-800 shadow-xl overflow-hidden flex flex-col justify-between cursor-pointer transition-all duration-150 snap-start">
+                        
+                        ${mediaRenderHtml}
+                        
+                        <div class="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/80 to-transparent z-20">
+                            <p class="font-black text-xs text-white tracking-wide truncate drop-shadow-md">
+                                ${site.title}
+                            </p>
+                        </div>
+
+                        <div class="p-4 flex flex-col justify-between flex-1 text-white relative z-20">
+                            <div class="flex justify-between items-start w-full">
+                                <span class="text-[9px] font-black tracking-widest text-[#e60012] bg-black/50 px-1 py-0.5 rounded-3xs">${site.tag}</span>
+                                <span id="ping-${site.id}" class="text-[9px] font-mono font-bold bg-zinc-900/80 text-white px-1 py-0.5 rounded-3xs backdrop-blur-3xs">LOADING</span>
+                            </div>
+                            
+                            <div class="text-center font-black text-xl tracking-tighter my-auto text-white/5 group-hover:text-white/10 transition-colors uppercase">${site.tag}</div>
+                            
+                            ${isCustom ? `
+                            <button onclick="event.stopPropagation(); deleteCartridge('${site.id}')" class="absolute bottom-1 right-2 bg-black/50 hover:bg-rose-600 px-1.5 py-0.5 rounded-3xs text-zinc-300 hover:text-white text-[10px] font-bold flex items-center transition-colors">
+                                ${SVG_ICONS.delete} 拔出
+                            </button>` : ''}
+                        </div>
+                    </div>
+                `;
+                shelf.insertAdjacentHTML('beforeend', cardHtml);
+            });
+            
+            focusIndex(activeIndex);
+            runAllPings();
+        }
+
+        function focusIndex(index) {
+            if (index < 0 || index >= sites.length) return;
+            
+            const lastFocused = document.querySelector('.focused-cartridge');
+            if (lastFocused) lastFocused.classList.remove('focused-cartridge');
+            
+            activeIndex = index;
+            const currentCard = document.getElementById(`cart-${index}`);
+            if (currentCard) {
+                currentCard.classList.add('focused-cartridge');
+                currentCard.scrollIntoView({
+                    behavior: 'smooth', block: 'nearest', inline: 'center'
+                });
+            }
+            
+            const currentData = sites[index];
+            document.getElementById('active-title').innerText = currentData.title;
+            document.getElementById('active-desc').innerText = currentData.desc || '独立部署的外部卡带节点，暂无更详细的摘要说明。';
+            
+            const stats = JSON.parse(localStorage.getItem('ns_os_playstats') || '{}');
+            const count = stats[currentData.id] || 0;
+            const statsZone = document.getElementById('active-stats');
+            
+            if (count > 0) {
+                statsZone.className = "text-[11px] font-bold text-[#e60012] dark:text-amber-400 uppercase font-mono flex items-center gap-1.5";
+                statsZone.innerHTML = `${SVG_ICONS.chart} PLAY RECORD: 已运行此站点共计 ${count} 次`;
+            } else {
+                statsZone.className = "text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase font-mono flex items-center gap-1.5";
+                statsZone.innerHTML = `${SVG_ICONS.star} STATUS: 独立镜像卡带已插入就绪`;
+            }
+        }
+
+        function launchActive() {
+            const target = sites[activeIndex];
+            if (!target) return;
+            
+            const stats = JSON.parse(localStorage.getItem('ns_os_playstats') || '{}');
+            stats[target.id] = (stats[target.id] || 0) + 1;
+            localStorage.setItem('ns_os_playstats', JSON.stringify(stats));
+            
+            focusIndex(activeIndex);
+            window.open(target.url, '_blank');
+        }
+
+        function handleCartClick(index) {
+            if (activeIndex === index) launchActive();
+            else focusIndex(index);
+        }
+
+        function openAddModal() { document.getElementById('add-modal').classList.remove('hidden'); }
+        function closeAddModal() { document.getElementById('add-modal').classList.add('hidden'); }
+        
+        function saveCustomCartridge() {
+            const title = document.getElementById('in-title').value.trim();
+            const tag = document.getElementById('in-tag').value.trim().toUpperCase();
+            const url = document.getElementById('in-url').value.trim();
+            const customCover = document.getElementById('in-cover').value.trim();
+            const desc = document.getElementById('in-desc').value.trim();
+            
+            if (!title || !tag || !url || !customCover) {
+                alert('所有带 * 的关键基础信息（包括封面地址）均属于必填字段！');
+                return;
+            }
+            
+            const newId = 'custom_' + Date.now();
+            const newCart = { id: newId, title: title, tag: tag.substring(0, 5), url: url, desc: desc };
+            
+            sites.push(newCart);
+            localStorage.setItem('ns_os_cartridges_live', JSON.stringify(sites));
+            closeAddModal();
+            
+            coverMappings[newId] = customCover;
+            localStorage.setItem('ns_os_live_mappings', JSON.stringify(coverMappings));
+            
+            document.getElementById('in-title').value = '';
+            document.getElementById('in-tag').value = '';
+            document.getElementById('in-url').value = '';
+            document.getElementById('in-cover').value = '';
+            document.getElementById('in-desc').value = '';
+
+            activeIndex = sites.length - 1;
+            renderShelf();
+        }
+
+        function deleteCartridge(id) {
+            sites = sites.filter(s => s.id !== id);
+            localStorage.setItem('ns_os_cartridges_live', JSON.stringify(sites));
+            if (coverMappings[id]) {
+                delete coverMappings[id];
+                localStorage.setItem('ns_os_live_mappings', JSON.stringify(coverMappings));
+            }
+            if (activeIndex >= sites.length) activeIndex = sites.length - 1;
+            if (activeIndex < 0) activeIndex = 0;
+            renderShelf();
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.contains('dark');
+            if (isDark) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('ns_os_theme', 'light');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('ns_os_theme', 'dark');
+            }
+            if (globalBatteryRef) globalBatteryRef();
+        }
+
+        function resetSystem() {
+            if (confirm('是否确定执行重置出厂初始化？本地缓存将被悉数清理。')) {
+                localStorage.clear();
+                coverMappings = {};
+                initSystemData();
+                activeIndex = 0;
+                renderShelf();
+            }
+        }
+
+        function showSysInfo() {
+            alert(`GBTGAME Hub Engine\n-----------------------\n卡带完全比例展示驱动更新就绪。\n纯 CSS 硬件联动电源总线样式修复完成。`);
+        }
+
+        // ================= 8. 实时时钟同步 =================
+        function syncClock() {
+            const now = new Date();
+            document.getElementById('ns-clock').innerText = 
+                String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        }
+        setInterval(syncClock, 1000);
+        syncClock();
+
+        // ================= 9. 【完美锁死】纯 CSS 电源总线总驱动 =================
+        let globalBatteryRef = null;
+
+        function updateBatteryCss(levelPct, isCharging) {
+            const levelEl = document.getElementById('battery-level');
+            const wrapperEl = document.getElementById('ns-battery-wrapper');
+            const bodyEl = document.getElementById('ns-battery-body');
+            const fillEl = document.getElementById('ns-battery-fill');
+            const tipEl = document.getElementById('ns-battery-tip');
+            const boltEl = document.getElementById('ns-battery-bolt');
+
+            if (!levelEl || !fillEl) return;
+
+            levelEl.innerText = levelPct + '%';
+            fillEl.style.width = levelPct + '%';
+
+            if (isCharging) {
+                // 充电：高亮翠绿脉冲，同时使闪电浮现
+                wrapperEl.className = "relative flex items-center h-4 animate-pulse text-emerald-500";
+                bodyEl.className = "w-7 h-3.5 border-2 rounded-xs p-[1px] flex items-center justify-start bg-transparent border-emerald-500 box-border";
+                fillEl.className = "h-full rounded-3xs bg-emerald-500 transition-all duration-300";
+                tipEl.className = "w-[2px] h-1.5 rounded-r-xs ml-[1px] bg-emerald-500";
+                boltEl.className = "absolute left-2 top-[1px] text-[9px] font-black block text-emerald-600 dark:text-emerald-400";
+            } else if (levelPct <= 20) {
+                // 低电量：危机红紧急闪烁
+                wrapperEl.className = "relative flex items-center h-4 animate-pulse text-[#e60012]";
+                bodyEl.className = "w-7 h-3.5 border-2 rounded-xs p-[1px] flex items-center justify-start bg-transparent border-[#e60012] box-border";
+                fillEl.className = "h-full rounded-3xs bg-[#e60012] transition-all duration-300";
+                tipEl.className = "w-[2px] h-1.5 rounded-r-xs ml-[1px] bg-[#e60012]";
+                boltEl.className = "absolute left-2 top-[1px] text-[9px] font-black hidden";
+            } else {
+                // 正常：自适应系统原生明暗色调
+                wrapperEl.className = "relative flex items-center h-4 text-zinc-700 dark:text-zinc-300";
+                bodyEl.className = "w-7 h-3.5 border-2 rounded-xs p-[1px] flex items-center justify-start bg-transparent border-zinc-700 dark:border-zinc-300 box-border";
+                fillEl.className = "h-full rounded-3xs bg-zinc-700 dark:bg-zinc-300 transition-all duration-300";
+                tipEl.className = "w-[2px] h-1.5 rounded-r-xs ml-[1px] bg-zinc-700 dark:bg-zinc-300";
+                boltEl.className = "absolute left-2 top-[1px] text-[9px] font-black hidden";
+            }
+        }
+
+        function syncHardwareBattery() {
+            if (navigator.getBattery) {
+                navigator.getBattery().then(battery => {
+                    function update() {
+                        const levelPct = Math.round(battery.level * 100);
+                        updateBatteryCss(levelPct, battery.charging);
+                    }
+                    globalBatteryRef = update;
+                    update();
+                    battery.addEventListener('levelchange', update);
+                    battery.addEventListener('chargingchange', update);
+                });
+            } else {
+                updateBatteryCss(100, false);
+            }
+        }
+        syncHardwareBattery();
+
+        function runAllPings() {
+            deadCount = 0;
+            updateSummary(true);
+            sites.forEach(site => {
+                const badge = document.getElementById(`ping-${site.id}`);
+                if (!badge) return;
+                
+                const startTime = Date.now();
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 2000);
+
+                fetch(site.url, { method: 'GET', mode: 'no-cors', cache: 'no-store', signal: controller.signal })
+                .then(() => { clearTimeout(timeout); success(); })
+                .catch((err) => {
+                    clearTimeout(timeout);
+                    if (err.name !== 'AbortError') success();
+                    else failed();
+                });
+
+                function success() {
+                    const diff = Date.now() - startTime;
+                    badge.innerText = `${diff}ms`;
+                    badge.className = "text-[9px] font-mono font-bold bg-emerald-500 text-white px-1 py-0.5 rounded-3xs shadow-xs";
+                    updateSummary();
+                }
+
+                function failed() {
+                    deadCount++;
+                    badge.innerText = "OFFLINE";
+                    badge.className = "text-[9px] font-mono font-bold bg-rose-600 text-white px-1 py-0.5 rounded-3xs animate-pulse";
+                    updateSummary();
+                }
+            });
+        }
+
+        function updateSummary(syncing = false) {
+            const el = document.getElementById('ns-summary');
+            if (syncing) el.innerText = `CLUSTER ONLINE: SYNCHRONIZING...`;
+            else el.innerText = `CLUSTER ONLINE: ${sites.length - deadCount}/${sites.length}`;
+        }
+
+        // ================= 10. 全局物理按键绑定 =================
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === 'INPUT') {
+                if (e.key === 'Escape') closeAddModal();
+                return;
+            }
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                focusIndex((activeIndex + 1) % sites.length);
+            }
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                focusIndex((activeIndex - 1 + sites.length) % sites.length);
+            }
+            if (e.key.toLowerCase() === 'a' || e.key === 'Enter') {
+                e.preventDefault();
+                launchActive();
+            }
+            if (e.key.toLowerCase() === 'x') {
+                e.preventDefault();
+                toggleTheme();
+            }
+            if (e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                runAllPings(); 
+            }
+        });
+
+        initSystemData();
+        if (localStorage.getItem('ns_os_theme') === 'dark') document.documentElement.classList.add('dark');
+    </script>
+</body>
+</html>

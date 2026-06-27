@@ -368,22 +368,27 @@
         setInterval(syncClock, 1000);
         syncClock();
 
-        // 修复版电池接口函数
+		// 修复版：增加了对 NaN 的防护
         function syncHardwareBattery() {
             if (navigator.getBattery && typeof navigator.getBattery === 'function') {
                 navigator.getBattery().then(battery => {
                     function update() {
-                        const levelPct = Math.round(battery.level * 100);
+                        // 逻辑修改：如果 battery.level 不是数字，默认给 100，避免 NaN
+                        let rawLevel = battery.level;
+                        let levelPct = (typeof rawLevel === 'number' && !isNaN(rawLevel)) 
+                                       ? Math.round(rawLevel * 100) 
+                                       : 100; 
+                        
                         updateBatteryCss(levelPct, battery.charging);
                     }
+                    
                     update();
-                    // 这里增加安全检测
                     if (battery && typeof battery.addEventListener === 'function') {
                         battery.addEventListener('levelchange', update);
                         battery.addEventListener('chargingchange', update);
                     }
                 }).catch(err => {
-                    console.warn("电量 API 访问受限:", err);
+                    console.warn("电量 API 访问受限，默认显示 100%:", err);
                     updateBatteryCss(100, false);
                 });
             } else {
